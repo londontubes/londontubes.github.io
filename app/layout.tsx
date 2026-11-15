@@ -72,9 +72,9 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: 'https://londontubes.co.uk/',
-  },
+  // No site-wide canonical here: it would be inherited by every page that
+  // doesn't set its own, marking them as duplicates of the homepage. Each
+  // indexable page declares its own `alternates.canonical`.
 }
 
 export const viewport: Viewport = {
