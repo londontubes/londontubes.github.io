@@ -1,0 +1,17 @@
+.slot {
+  margin: 0 0 1.25rem;
+  text-align: center;
+}
+
+.label {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(148, 163, 184, 0.8);
+}
+
+/* Hide the label and spacing too when Google has no ad for the slot. */
+.slot:has(ins[data-ad-status='unfilled']) {
+  display: none;
+}

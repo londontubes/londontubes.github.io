@@ -61,16 +61,25 @@ export function RevenueSurface({
 
   const className = compact ? `${styles.surface} ${styles.compact}` : styles.surface
 
+  // AdSense only allows the labels "Advertisement" or "Sponsored links" above
+  // a unit, so the ad variant renders the label alone, without a title or copy.
+  if (kind === 'ad') {
+    return (
+      <div ref={ref} className={className}>
+        <p className={styles.eyebrow}>Advertisement</p>
+        <div className={styles.adShell}>
+          <AdUnit style={{ minHeight: '250px' }} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div ref={ref} className={className}>
       {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
       <h3 className={styles.title}>{title}</h3>
       <p className={styles.description}>{description}</p>
-      {kind === 'ad' ? (
-        <div className={styles.adShell}>
-          <AdUnit style={{ minHeight: '120px' }} />
-        </div>
-      ) : href ? (
+      {href ? (
         <a
           className={styles.cta}
           href={href}

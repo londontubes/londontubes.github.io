@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
 import { SITE_URL, getAllLines, getLinePageData, getModeLabel, readableTextColor, type LinePageData } from '@/app/lib/seo/stationPages'
+import AdSlot from '@/app/components/ads/AdSlot'
 import styles from '../../stations/Stations.module.css'
 
 interface PageProps {
@@ -137,6 +138,8 @@ export default function LinePage({ params }: PageProps) {
           </section>
         )}
 
+        <AdSlot />
+
         <section className={styles.section}>
           <h2>All {data.stations.length} stations on {the}</h2>
           <div className={styles.tableWrap}>
@@ -165,6 +168,8 @@ export default function LinePage({ params }: PageProps) {
           </div>
           <p className={styles.note}>Stations are listed in route order, longest route first and then branches. Zones from TfL.</p>
         </section>
+
+        <AdSlot />
 
         <section className={styles.section}>
           <h2>{name}: common questions</h2>

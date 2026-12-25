@@ -8,57 +8,11 @@ declare global {
   }
 }
 
-// Resolves when window.adsbygoogle is available (handles the case where the
-// global script in layout.tsx already loaded before this component mounted).
-function waitForAdSense(): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve()
-
-  // Already loaded
-  if (Array.isArray((window as Window & { adsbygoogle?: unknown[] }).adsbygoogle)) {
-    return Promise.resolve()
-  }
-
-  return new Promise((resolve, reject) => {
-    const script = document.querySelector<HTMLScriptElement>(
-      'script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]',
-    )
-
-    if (!script) {
-      reject(new Error('AdSense script not found'))
-      return
-    }
-
-    // Script already executed but adsbygoogle not yet an array — poll briefly
-    if (script.dataset.loaded === 'true') {
-      resolve()
-      return
-    }
-
-    const handleLoad = () => {
-      script.dataset.loaded = 'true'
-      resolve()
-    }
-    const handleError = () => reject(new Error('AdSense script failed to load'))
-
-    script.addEventListener('load', handleLoad, { once: true })
-    script.addEventListener('error', handleError, { once: true })
-
-    // Safety fallback: if load already fired but flag not set, resolve anyway
-    const timer = window.setTimeout(() => {
-      if (Array.isArray((window as Window & { adsbygoogle?: unknown[] }).adsbygoogle)) {
-        resolve()
-      }
-    }, 3000)
-
-    // Clean up timer if the normal path resolves first
-    script.addEventListener('load', () => window.clearTimeout(timer), { once: true })
-    script.addEventListener('error', () => window.clearTimeout(timer), { once: true })
-  })
-}
+const LAZY_MARGIN_PX = 400
 
 function isNearViewport(node: HTMLElement) {
   const rect = node.getBoundingClientRect()
-  return rect.top <= window.innerHeight + 300 && rect.bottom >= -300
+  return rect.top <= window.innerHeight + LAZY_MARGIN_PX && rect.bottom >= -LAZY_MARGIN_PX
 }
 
 interface AdUnitProps {
@@ -84,16 +38,18 @@ export default function AdUnit({ style, slot = '4220798337', layout }: AdUnitPro
 
     let cancelled = false
     let observer: IntersectionObserver | null = null
-    let fallbackTimer: number | null = null
 
-    const pushAd = async () => {
+    // adsbygoogle is a command queue: pushing before the library has loaded is
+    // the documented pattern, and the library drains the queue when it arrives.
+    // Do not wait for the script or test Array.isArray() here. Once loaded, the
+    // library replaces the array with a plain object, so that check never passes
+    // and the slot is never requested.
+    const pushAd = () => {
+      if (cancelled || pushed.current || !node.isConnected) {
+        return
+      }
+
       try {
-        await waitForAdSense()
-
-        if (cancelled || pushed.current || !node.isConnected) {
-          return
-        }
-
         window.adsbygoogle = window.adsbygoogle || []
         window.adsbygoogle.push({})
         pushed.current = true
@@ -102,38 +58,45 @@ export default function AdUnit({ style, slot = '4220798337', layout }: AdUnitPro
       }
     }
 
-    void waitForAdSense()
-
-    if (isNearViewport(node)) {
-      void pushAd()
+    // Request the slot only as it approaches the viewport, so below-the-fold
+    // units are not counted as unviewed impressions (which drags down Active
+    // View and the bids the site attracts).
+    // IntersectionObserver does the work in normal browsing; the scroll check
+    // is a backstop for embedded and background views where it never fires.
+    const onScroll = () => {
+      if (isNearViewport(node)) {
+        stopWatching()
+        pushAd()
+      }
+    }
+    const stopWatching = () => {
+      observer?.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
     }
 
-    if ('IntersectionObserver' in window && !pushed.current) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (!entries[0]?.isIntersecting) {
-            return
-          }
-
-          observer?.disconnect()
-          void pushAd()
-        },
-        { rootMargin: '300px 0px' },
-      )
-      observer.observe(node)
-      fallbackTimer = window.setTimeout(() => {
-        void pushAd()
-      }, 2500)
-    } else if (!pushed.current) {
-      void pushAd()
+    if (isNearViewport(node)) {
+      pushAd()
+    } else {
+      if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              stopWatching()
+              pushAd()
+            }
+          },
+          { rootMargin: `${LAZY_MARGIN_PX}px 0px` },
+        )
+        observer.observe(node)
+      }
+      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('resize', onScroll, { passive: true })
     }
 
     return () => {
       cancelled = true
-      observer?.disconnect()
-      if (fallbackTimer !== null) {
-        window.clearTimeout(fallbackTimer)
-      }
+      stopWatching()
     }
   }, [])
 

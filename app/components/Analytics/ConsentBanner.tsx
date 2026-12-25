@@ -4,13 +4,25 @@ import { setAnalyticsConsent } from '@/app/lib/analytics'
 
 const CONSENT_KEY = 'analyticsConsent'
 
+function hasGoogleConsentMessage() {
+  const w = window as Window & { __tcfapi?: unknown; googlefc?: unknown }
+  return typeof w.__tcfapi === 'function' || typeof w.googlefc === 'object'
+}
+
 export function ConsentBanner() {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const existing = typeof window !== 'undefined' ? localStorage.getItem(CONSENT_KEY) : null
     if (!existing) {
-      const revealBanner = () => setVisible(true)
+      // Visitors in the UK/EEA already get Google's certified consent message
+      // (it is what AdSense requires there, and it drives consent mode for both
+      // ads and analytics). Asking a second time here is redundant, and a
+      // "Decline" on this banner would override an "accept" given to Google's
+      // message and downgrade every ad on the site to non-personalised.
+      const revealBanner = () => {
+        if (!hasGoogleConsentMessage()) setVisible(true)
+      }
       const timeoutId = window.setTimeout(revealBanner, 15000)
       const interactionOptions: AddEventListenerOptions = { once: true, passive: true }
 
@@ -23,7 +35,10 @@ export function ConsentBanner() {
         window.removeEventListener('keydown', revealBanner)
       }
     } else {
-      // Apply stored consent
+      // Apply stored consent, unless Google's consent message owns the decision.
+      if (hasGoogleConsentMessage()) {
+        return
+      }
       if (existing === 'granted') {
         setAnalyticsConsent({ analytics_storage: 'granted', ad_storage: 'granted' })
       } else {
