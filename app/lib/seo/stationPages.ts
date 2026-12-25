@@ -7,6 +7,7 @@
 import type { Station, TransitLine } from '@/app/types/transit'
 import type { UniversitiesDataset } from '@/app/types/university'
 import { loadStaticTransitData } from '@/app/lib/data/load-static-data'
+import { cleanStationName } from '@/app/lib/stationName'
 import { calculateDistance, WALK_OVERHEAD_MINUTES, WALK_ROUTE_FACTOR, WALK_SPEED_MPH } from '@/app/lib/map/proximity'
 import { buildStationGraph, shortestPathsFrom, type StationGraph } from '@/app/lib/map/stationGraph'
 import zonesJson from '@/public/data/station-zones.json'
@@ -130,15 +131,7 @@ export interface StationPageData {
   buses: StationBuses | null
 }
 
-export function cleanStationName(displayName: string): string {
-  return displayName
-    .replace(/\s+(Underground|Rail|DLR|Overground)\s+Station$/i, '')
-    .replace(/\s+Tram Stop$/i, '')
-    .replace(/\s+Station$/i, '')
-    .replace(/\s+\(London\)$/i, '')
-    .replace(/^King's Cross & St Pancras International$/, "King's Cross St Pancras")
-    .trim()
-}
+export { cleanStationName }
 
 export function slugify(value: string): string {
   return value
