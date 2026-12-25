@@ -852,3 +852,9 @@ main {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* AdSense marks a slot it could not fill; collapse it rather than leave a
+   reserved blank box in the page. */
+ins.adsbygoogle[data-ad-status='unfilled'] {
+  display: none !important;
+}

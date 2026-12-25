@@ -15,6 +15,7 @@ import {
   readableTextColor,
   type StationPageData,
 } from '@/app/lib/seo/stationPages'
+import AdSlot from '@/app/components/ads/AdSlot'
 import styles from '../Stations.module.css'
 
 interface PageProps {
@@ -192,6 +193,8 @@ export default function StationPage({ params }: PageProps) {
           </dl>
         </section>
 
+        <AdSlot />
+
         {data.journeys.length > 0 && (
           <section className={styles.section}>
             <h2>Journey times from {data.name}</h2>
@@ -283,6 +286,8 @@ export default function StationPage({ params }: PageProps) {
             <p><Link href="/universities/">Compare commutes to London universities</Link></p>
           </section>
         )}
+
+        <AdSlot />
 
         <section className={styles.section}>
           <h2>{data.name}: common questions</h2>
