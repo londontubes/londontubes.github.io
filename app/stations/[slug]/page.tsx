@@ -105,7 +105,7 @@ export function generateMetadata({ params }: PageProps): Metadata {
 
   const noun = stationNoun(data)
   const title = data.zone
-    ? `${data.name} ${noun}: lines, zone, map & journey times`
+    ? `${data.name} ${noun} – ${formatZone(data.zone)}: lines, map & journey times`
     : `${data.name} ${noun}: lines, map & journey times`
   const description = `${summary(data)} Journey times, nearby stations${data.price ? ', local rents' : ''} and an interactive map.`
 

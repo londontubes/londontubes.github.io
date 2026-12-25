@@ -9,7 +9,7 @@ import type { Metadata } from 'next'
 import { faqItems } from '@/app/data/faqData'
 
 export const metadata: Metadata = {
-  title: 'London Tube Map 2026 | Underground, Overground, Elizabeth Line & DLR',
+  title: 'London Tube Map 2026 | Interactive Underground, Elizabeth Line & DLR Map',
   description:
     'Explore an interactive London Tube map with Underground, Overground, Elizabeth line, DLR, Tram and National Rail routes, station travel times, and university commute tools across 450+ stations.',
   keywords:
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'London Tube Map 2026 | Underground, Overground, Elizabeth Line & DLR',
+    title: 'London Tube Map 2026 | Interactive Underground, Elizabeth Line & DLR Map',
     description:
       'Interactive London Tube map with all Underground lines, Overground, Elizabeth line, DLR, Trams, station travel times and London university commute tools.',
     type: 'website',
