@@ -14,7 +14,9 @@ import {
   PRICE_SAMPLE_RENT_SCOPE,
   PRICE_SAMPLE_SALE_SCOPE,
   readableTextColor,
+  type StationFacilities,
   type StationPageData,
+  type StationRef,
 } from '@/app/lib/seo/stationPages'
 import AdSlot from '@/app/components/ads/AdSlot'
 import VisitorOffers from '@/app/components/revenue/VisitorOffers'
@@ -68,6 +70,65 @@ function summary(data: StationPageData) {
   return `${data.name} is a ${data.modes.join(' and ')} ${stationNoun(data)}${zone}, ${served}.`
 }
 
+const FACILITY_LABELS: [key: string, label: string][] = [
+  ['toilets', 'Toilets'],
+  ['lifts', 'Lifts'],
+  ['escalators', 'Escalators'],
+  ['wifi', 'Wi-Fi'],
+  ['gates', 'Ticket gates'],
+  ['ticketHalls', 'Ticket halls'],
+  ['waitingRoom', 'Waiting room'],
+  ['cashMachines', 'Cash machines'],
+  ['carPark', 'Car park'],
+  ['boardingRamps', 'Boarding ramps'],
+  ['leftLuggage', 'Left luggage'],
+]
+
+// TfL records a facility as "yes"/"no" at rail stations and as a count at
+// Underground stations.
+function facilityValue(value: string) {
+  if (value === 'no' || value === '0') return 'No'
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+function hasFacility(facilities: StationFacilities, key: string): boolean | null {
+  const value = facilities.facilities[key]
+  if (value === undefined) return null
+  return !value.startsWith('no') && value !== '0'
+}
+
+function ticketOfficeRows(facilities: StationFacilities) {
+  const office = facilities.ticketOffice
+  if (!office) return []
+  const rows: [label: string, hours: string][] = []
+  if (office.monFri) rows.push(['Monday to Friday', `${office.monFri[0]} to ${office.monFri[1]}`])
+  if (office.sat) rows.push(['Saturday', `${office.sat[0]} to ${office.sat[1]}`])
+  if (office.sun) rows.push(['Sunday', `${office.sun[0]} to ${office.sun[1]}`])
+  return rows
+}
+
+function lineLabel(line: StationPageData['lines'][number]) {
+  return line.mode === 'tube' ? `${line.displayName} line` : line.displayName
+}
+
+// `more` is how many further names were left off the end of the list.
+function StationLinks({ stations, more = 0 }: { stations: StationRef[]; more?: number }) {
+  return (
+    <>
+      {stations.map((ref, index) => (
+        <span key={ref.slug}>
+          {index > 0 && (index === stations.length - 1 && more === 0 ? ' and ' : ', ')}
+          <Link href={`/stations/${ref.slug}/`}>{ref.name}</Link>
+        </span>
+      ))}
+      {more > 0 && ` and ${more} other ${more === 1 ? 'destination' : 'destinations'}`}
+    </>
+  )
+}
+
+// National Rail operators can have dozens of route ends; keep the list readable.
+const MAX_TERMINI = 6
+
 function buildFaq(data: StationPageData) {
   const faq: { q: string; a: string }[] = [
     { q: `Which lines serve ${data.name}?`, a: `${data.name} is served by ${listLines(data)}.` },
@@ -94,6 +155,38 @@ function buildFaq(data: StationPageData) {
     faq.push({
       q: `How much is rent near ${data.name}?`,
       a: `In our latest sample of ${data.price.rentListingCount} Rightmove listings within half a mile of ${data.name} (${PRICE_SAMPLE_RENT_SCOPE}), the median asking rent was ${formatPounds(data.price.medianRentPcm)} per month.`,
+    })
+  }
+  const first = data.linePositions[0]
+  if (first) {
+    const stops = joinNames(first.nextStops.map((ref) => ref.name))
+    faq.push({
+      q: `What is the next stop after ${data.name}?`,
+      a: `On the ${lineLabel(first.line)}, the ${first.nextStops.length === 1 ? 'next stop' : 'adjacent stops'} from ${data.name} ${first.nextStops.length === 1 ? 'is' : 'are'} ${stops}.`,
+    })
+  }
+  if (data.facilities?.postcode) {
+    faq.push({ q: `What is the postcode for ${data.name} ${stationNoun(data)}?`, a: `The postcode for ${data.name} ${stationNoun(data)} is ${data.facilities.postcode}.` })
+  }
+  if (data.facilities) {
+    const toilets = hasFacility(data.facilities, 'toilets')
+    if (toilets !== null) {
+      faq.push({
+        q: `Are there toilets at ${data.name} ${stationNoun(data)}?`,
+        a: toilets
+          ? `Yes. TfL lists toilets at ${data.name} ${stationNoun(data)}.`
+          : `No. TfL does not list any toilets at ${data.name} ${stationNoun(data)}.`,
+      })
+    }
+    if (data.facilities.nightTube) {
+      faq.push({ q: `Is ${data.name} on the Night Tube?`, a: `Yes. TfL lists ${data.name} as a Night Tube station, with trains through the night on Fridays and Saturdays.` })
+    }
+  }
+  if (data.buses) {
+    const all = [...data.buses.day, ...data.buses.night]
+    faq.push({
+      q: `Which buses stop at ${data.name} ${stationNoun(data)}?`,
+      a: `Bus ${all.length === 1 ? 'route' : 'routes'} ${joinNames(all)} ${all.length === 1 ? 'stops' : 'stop'} within about ${data.buses.withinMetres} metres of ${data.name} ${stationNoun(data)}.`,
     })
   }
   return faq
@@ -204,6 +297,80 @@ export default function StationPage({ params }: PageProps) {
         </section>
 
         <AdSlot />
+
+        {data.linePositions.length > 0 && (
+          <section className={styles.section}>
+            <h2>Next stops from {data.name}</h2>
+            <ul className={styles.list}>
+              {data.linePositions.map((position) => (
+                <li key={position.line.lineCode}>
+                  <strong>{lineLabel(position.line)}:</strong>{' '}
+                  {position.nextStops.length === 1 ? 'the next stop is ' : 'the adjacent stops are '}
+                  <StationLinks stations={position.nextStops} />.
+                  {position.isTerminus && ` Some ${lineLabel(position.line)} services start or finish here.`}
+                  {position.termini.length > 0 && (
+                    <>
+                      {' '}Services run to and from{' '}
+                      <StationLinks
+                        stations={position.termini.slice(0, MAX_TERMINI)}
+                        more={Math.max(0, position.termini.length - MAX_TERMINI)}
+                      />.
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data.facilities && (
+          <section className={styles.section}>
+            <h2>Facilities at {data.name}</h2>
+            {data.facilities.address && <p>{data.facilities.address}</p>}
+            <dl className={styles.facts}>
+              {FACILITY_LABELS.filter(([key]) => data.facilities!.facilities[key] !== undefined).map(([key, label]) => (
+                <div key={key}><dt>{label}</dt><dd>{facilityValue(data.facilities!.facilities[key])}</dd></div>
+              ))}
+              {data.facilities.nightTube && <div><dt>Night Tube</dt><dd>Yes</dd></div>}
+              {data.facilities.cycleHireDocks > 0 && (
+                <div><dt>Santander Cycles docks nearby</dt><dd>{data.facilities.cycleHireDocks}</dd></div>
+              )}
+              {data.facilities.taxiRanks > 0 && <div><dt>Taxi ranks nearby</dt><dd>{data.facilities.taxiRanks}</dd></div>}
+            </dl>
+            {ticketOfficeRows(data.facilities).length > 0 && (
+              <>
+                <h3>Rail ticket office opening hours</h3>
+                <ul className={styles.list}>
+                  {ticketOfficeRows(data.facilities).map(([label, hours]) => (
+                    <li key={label}>{label}: {hours}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className={styles.note}>
+              From Transport for London open data, collected{' '}
+              {new Date(data.facilitiesCheckedAt!).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.
+              Facilities change and lifts can be out of service, and a lift does not by itself mean step-free access
+              to every platform, so check with TfL before travelling if you rely on one.
+            </p>
+          </section>
+        )}
+
+        {data.buses && (
+          <section className={styles.section}>
+            <h2>Buses from {data.name}</h2>
+            <p>
+              {data.buses.day.length + data.buses.night.length} bus{' '}
+              {data.buses.day.length + data.buses.night.length === 1 ? 'route stops' : 'routes stop'} within about{' '}
+              {data.buses.withinMetres} metres of {data.name} {stationNoun(data)}.
+            </p>
+            <ul className={styles.list}>
+              {data.buses.day.length > 0 && <li><strong>Day routes:</strong> {data.buses.day.join(', ')}</li>}
+              {data.buses.night.length > 0 && <li><strong>Night routes:</strong> {data.buses.night.join(', ')}</li>}
+            </ul>
+            <p><Link href="/bus/">See London bus routes on the map</Link></p>
+          </section>
+        )}
 
         {data.journeys.length > 0 && (
           <section className={styles.section}>

@@ -18,6 +18,8 @@
     "data:property-prices": "tsx scripts/generate-station-property-prices.ts",
     "data:validate": "tsx scripts/data/validate.ts",
     "data:zones": "tsx scripts/data/fetch-zones.ts",
+    "data:station-facilities": "tsx scripts/data/fetch-station-facilities.ts",
+    "data:station-buses": "tsx scripts/data/build-station-buses.ts",
     "adsense:auth": "tsx scripts/adsense/report.ts auth",
     "adsense:report": "tsx scripts/adsense/report.ts report"
   },
