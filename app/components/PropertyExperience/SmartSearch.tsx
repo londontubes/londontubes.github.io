@@ -19,6 +19,7 @@ import {
   parseSmartQuery,
   runSmartSearch,
   salePricesApply,
+  walkRadiusMiles,
   tailorPortalUrl,
   type SmartQuery,
   type SmartResult,
@@ -103,6 +104,14 @@ export default function SmartSearch({ stations, lines, propertyDataset, onResult
     onResults(outcome && outcome.results.length > 0 ? outcome.results.map((result) => result.station.stationId) : null)
   }, [outcome, onResults])
 
+  // A walking-distance search names one place: take the map straight there.
+  const walkTargetId = outcome?.query.walk?.stationId ?? null
+  useEffect(() => {
+    if (!walkTargetId) return
+    const target = stations.find((station) => station.stationId === walkTargetId)
+    if (target) onStationPick(target)
+  }, [walkTargetId, submitted, stations, onStationPick])
+
   const lineByCode = useMemo(() => new Map(lines.map((line) => [line.lineCode, line])), [lines])
   const sampledOn = new Date(propertyDataset.generatedAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
@@ -117,9 +126,13 @@ export default function SmartSearch({ stations, lines, propertyDataset, onResult
     const zoopla = query.intent === 'rent' ? buildZooplaStationUrl(result.station) : buildZooplaStationBuyUrl(result.station)
     const rightmove =
       query.intent === 'rent' ? buildRightmoveStationUrls(result.station) : buildRightmoveStationBuyUrls(result.station)
+    // For the station named in a walking-distance search, search only as far
+    // as that walk reaches.
+    const radius =
+      query.walk && query.walk.stationId === result.station.stationId ? walkRadiusMiles(query.walk.maxMinutes) : undefined
     return {
-      zoopla: zoopla ? tailorPortalUrl(zoopla, query) : null,
-      rightmove: rightmove[0] ? tailorPortalUrl(rightmove[0].url, query) : null,
+      zoopla: zoopla ? tailorPortalUrl(zoopla, query, radius) : null,
+      rightmove: rightmove[0] ? tailorPortalUrl(rightmove[0].url, query, radius) : null,
     }
   }
 
@@ -187,9 +200,16 @@ export default function SmartSearch({ stations, lines, propertyDataset, onResult
               here. It is still applied when you open Rightmove or Zoopla.
             </p>
           )}
+          {outcome.query.walk && (outcome.query.maxPrice !== null || outcome.query.minPrice !== null) && (
+            <p className={styles.note}>
+              These are the stations within that walk of {outcome.query.walk.stationName}. Your budget is applied when
+              you open Rightmove or Zoopla, which search within {walkRadiusMiles(outcome.query.walk.maxMinutes)} miles
+              of {outcome.query.walk.stationName}.
+            </p>
+          )}
           {outcome.query.unresolvedPlace && (
             <p className={styles.note}>
-              We couldn’t place “{outcome.query.unresolvedPlace}” on the Tube map, so the commute time was ignored. Try
+              We couldn’t place “{outcome.query.unresolvedPlace}” on the Tube map, so the travel time was ignored. Try
               a station name such as Bank or Canary Wharf.
             </p>
           )}
@@ -233,7 +253,11 @@ export default function SmartSearch({ stations, lines, propertyDataset, onResult
                         {result.zone && `Zone ${result.zone}`}
                         {result.commuteMinutes !== null && outcome.query.commute &&
                           ` · ${result.commuteMinutes} min to ${outcome.query.commute.stationName}`}
-                        {result.distanceMiles !== null && ` · ${result.distanceMiles} mi away`}
+                        {result.walkMinutes !== null
+                          ? result.walkMinutes === 0
+                            ? ' · The station you named'
+                            : ` · ${result.walkMinutes} min walk`
+                          : result.distanceMiles !== null && ` · ${result.distanceMiles} mi away`}
                       </p>
                       <div className={styles.actions}>
                         {links.rightmove && (
