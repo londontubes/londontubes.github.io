@@ -127,9 +127,15 @@ jobs:
           count=$(jq '.urlList | length' indexnow-payload.json)
           if [ "$count" -eq 0 ]; then echo "No changed pages; skipping."; exit 0; fi
           echo "Submitting $count changed URLs."
-          # Give the CDN a moment so the key file and new pages are reachable.
-          sleep 30
-          curl -sS -o /dev/null -w "IndexNow responded HTTP %{http_code}\n" \
-            -X POST "https://api.indexnow.org/indexnow" \
-            -H "Content-Type: application/json; charset=utf-8" \
-            --data-binary @indexnow-payload.json
+          # The key file and new pages can take a while to reach the CDN, and
+          # IndexNow answers 403 until it can read the key, so retry.
+          for attempt in 1 2 3 4 5; do
+            sleep 60
+            code=$(curl -sS -o /dev/null -w "%{http_code}" \
+              -X POST "https://api.indexnow.org/indexnow" \
+              -H "Content-Type: application/json; charset=utf-8" \
+              --data-binary @indexnow-payload.json || echo "000")
+            echo "Attempt $attempt: IndexNow responded HTTP $code"
+            if [ "$code" = "200" ] || [ "$code" = "202" ]; then exit 0; fi
+          done
+          echo "::warning::IndexNow did not accept the submission; changed pages were not notified."
