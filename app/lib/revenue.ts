@@ -86,3 +86,18 @@ export function withRevenueAttribution(
     return url
   }
 }
+
+/** Picks offers that fit a station: airport links first, then what is nearby. */
+export function offersForStation(name: string, zone: string | null): GygExperienceKey[] {
+  const n = name.toLowerCase()
+  const keys: GygExperienceKey[] = []
+  if (n.includes('heathrow') || n === 'paddington') keys.push('heathrow-express')
+  if (n.includes('stansted') || n === 'liverpool street' || n === 'tottenham hale') keys.push('stansted-express')
+  if (n.includes('gatwick') || n === 'victoria') keys.push('gatwick-transfer')
+  if (['tower hill', 'tower gateway', 'london bridge', 'monument', 'aldgate'].includes(n)) keys.push('tower-of-london')
+  if (['westminster', 'embankment', 'waterloo', 'greenwich', 'cutty sark for maritime greenwich'].includes(n)) keys.push('thames-cruise')
+  if (['marble arch', 'bond street'].includes(n)) keys.push('frameless')
+  if (['watford junction', 'euston', "king's cross st pancras"].includes(n)) keys.push('harry-potter-tour')
+  if (zone && zone.split(/[^0-9]+/).includes('1')) keys.push('london-pass')
+  return keys.slice(0, 2)
+}

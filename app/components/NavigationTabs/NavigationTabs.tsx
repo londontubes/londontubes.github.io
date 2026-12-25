@@ -23,6 +23,7 @@ export function NavigationTabs({ className }: NavigationTabsProps) {
 
   const isLinesActive = pathname === '/'
   const isPropertyActive = pathname?.startsWith('/property') ?? false
+  const isStatusActive = pathname?.startsWith('/status') ?? false
   const isBusActive = pathname?.startsWith('/bus') ?? false
   const isUniversitiesActive = pathname?.startsWith('/universities') ?? false
   const isBlogActive = pathname?.startsWith('/blog') ?? false
@@ -40,6 +41,15 @@ export function NavigationTabs({ className }: NavigationTabsProps) {
             aria-current={isLinesActive ? 'page' : undefined}
           >
             Tube Map
+          </Link>
+        </li>
+        <li className={styles.tabItem}>
+          <Link
+            href="/status/"
+            className={`${styles.tab} ${isStatusActive ? styles.active : ''}`}
+            aria-current={isStatusActive ? 'page' : undefined}
+          >
+            Live Status
           </Link>
         </li>
         <li className={styles.tabItem}>

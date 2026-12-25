@@ -14,6 +14,7 @@ import { Suspense } from 'react'
 import Analytics from './components/Analytics/Analytics'
 import PageViewTracker from './components/Analytics/PageViewTracker'
 import ConsentBanner from './components/Analytics/ConsentBanner'
+import SiteFooter from './components/SiteFooter/SiteFooter'
 
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
 
@@ -255,6 +256,7 @@ export default function RootLayout({
         <div id="app-shell">
           <NavigationTabs />
           {children}
+          <SiteFooter />
         </div>
         <div id="live-region" aria-live="polite" aria-atomic="true" className="visually-hidden" />
         <Analytics />

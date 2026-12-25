@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
+import { offersForStation } from '@/app/lib/revenue'
 import { buildRightmoveStationUrls, buildZooplaStationUrl, buildZooplaStationBuyUrl } from '@/app/lib/map/propertySearch'
 import {
   SITE_URL,
@@ -16,6 +17,9 @@ import {
   type StationPageData,
 } from '@/app/lib/seo/stationPages'
 import AdSlot from '@/app/components/ads/AdSlot'
+import VisitorOffers from '@/app/components/revenue/VisitorOffers'
+import LiveDepartures from '@/app/components/StationLive/LiveDepartures'
+import SaveStationButton from '@/app/components/StationLive/SaveStationButton'
 import styles from '../Stations.module.css'
 
 interface PageProps {
@@ -124,6 +128,8 @@ export default function StationPage({ params }: PageProps) {
   const rightmove = buildRightmoveStationUrls(data.station)[0]?.url ?? null
   const zooplaRent = buildZooplaStationUrl(data.station)
   const zooplaBuy = buildZooplaStationBuyUrl(data.station)
+  // TfL publishes live arrivals for its own services, not for National Rail.
+  const hasLiveDepartures = data.lines.some((l) => l.mode !== 'national-rail')
   const schemaType = data.lines.every((l) => l.mode === 'tube') ? 'SubwayStation' : 'TrainStation'
 
   const structuredData = [
@@ -179,6 +185,10 @@ export default function StationPage({ params }: PageProps) {
             </li>
           ))}
         </ul>
+
+        <SaveStationButton slug={data.slug} name={data.name} />
+
+        {hasLiveDepartures && <LiveDepartures stationId={data.station.stationId} name={data.name} />}
 
         <section className={styles.section}>
           <h2>Station facts</h2>
@@ -274,6 +284,12 @@ export default function StationPage({ params }: PageProps) {
             </p>
           )}
         </section>
+
+        <VisitorOffers
+          keys={offersForStation(data.name, data.zone)}
+          placement="station"
+          heading={`Visiting London from ${data.name}?`}
+        />
 
         {data.universities.length > 0 && (
           <section className={styles.section}>
