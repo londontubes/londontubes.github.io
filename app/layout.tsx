@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
   referrer: 'origin-when-cross-origin',
   title: {
-    default: 'London Tube Map 2026 – Underground, Overground, Elizabeth Line & DLR',
+    default: 'London Tube Map 2026 – Interactive Underground, Elizabeth Line & DLR Map',
     template: '%s | London Tube Map',
   },
   description:
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   publisher: 'London Tube Map',
   category: 'travel',
   openGraph: {
-    title: 'London Tube Map 2026 – Underground, Overground, Elizabeth Line & DLR',
+    title: 'London Tube Map 2026 – Interactive Underground, Elizabeth Line & DLR Map',
     description:
       'Interactive London Tube map with Underground, Overground, Elizabeth line, DLR and Tram routes, station travel times, and student commute tools for London universities.',
     type: 'website',
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'London Tube Map 2026 – Underground, Overground, Elizabeth Line & DLR',
+    title: 'London Tube Map 2026 – Interactive Underground, Elizabeth Line & DLR Map',
     description:
       'Interactive London Tube map with station travel times, university commute tools, and all Underground, Overground, Elizabeth line, DLR and Tram routes.',
     images: ['https://londontubes.co.uk/opengraph-image'],
