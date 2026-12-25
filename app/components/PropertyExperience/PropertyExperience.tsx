@@ -2,6 +2,8 @@
 
 import { useMemo, useState, useCallback, useEffect } from 'react'
 import LineFilter from '@/app/components/LineFilter/LineFilter'
+import StationSearch from '@/app/components/StationSearch/StationSearch'
+import { useNetworkControls } from '@/app/lib/useNetworkControls'
 import MapCanvas from '@/app/components/MapCanvas/MapCanvasWrapper'
 import { trackLineFilterChange } from '@/app/lib/analytics'
 import { createLineLabelMap } from '@/app/lib/data/load-static-data'
@@ -19,6 +21,8 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
   const [activeLineCodes, setActiveLineCodes] = useState<string[]>([])
   const [selectedStation, setSelectedStation] = useState<Station | null>(null)
   const [liveMessage, setLiveMessage] = useState('')
+  const { showNationalRail, hiddenLineCodes, handleNationalRailChange, focusStation, handleSearchSelect } =
+    useNetworkControls({ lines, stations, setActiveLineCodes, setSelectedStation })
 
   const stationCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -79,6 +83,7 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
         <span className="map-stats">
           {stationsWithAnyData} priced stations · {propertyDataset.radiusMiles} mile radius · {activeLineSummary}
         </span>
+        <StationSearch stations={stations} lines={lines} onSelect={handleSearchSelect} />
       </header>
 
       <LineFilter
@@ -87,6 +92,8 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
         onChange={handleFilterChange}
         stationCounts={stationCounts}
         onAnnounce={handleAnnounce}
+        showNationalRail={showNationalRail}
+        onNationalRailChange={handleNationalRailChange}
       />
 
       <MapCanvas
@@ -96,6 +103,8 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
         selectedStation={selectedStation}
         onStationSelect={setSelectedStation}
         lineLabels={lineLabels}
+        hiddenLineCodes={hiddenLineCodes}
+        focusStation={focusStation}
         renderStationCardContent={(station) => (
           <PropertyStationCard
             station={station}

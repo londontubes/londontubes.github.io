@@ -1,5 +1,6 @@
 'use client'
 
+import { useStationSlugs } from '@/app/lib/useStationSlugs'
 import { useMemo, useState } from 'react'
 import type { Station } from '@/app/types/transit'
 import type { StationPropertySummary } from '@/app/types/property'
@@ -95,6 +96,7 @@ function SearchActions({
 }
 
 export default function PropertyStationCard({ station, summary, lineLabels, lineColorMap }: PropertyStationCardProps) {
+  const stationSlug = useStationSlugs()[station.stationId]
   const rentCount = summary?.rentListingCount ?? 0
   const saleCount = summary?.saleListingCount ?? 0
   const hasAnyData = Boolean(summary && (rentCount > 0 || saleCount > 0))
@@ -266,6 +268,26 @@ export default function PropertyStationCard({ station, summary, lineLabels, line
           actions: saleActions,
         })}
       </div>
+      {stationSlug && (
+        <a
+          href={`/stations/${stationSlug}/`}
+          className="station-card-details-link"
+          style={{
+            display: 'block',
+            marginTop: '10px',
+            padding: '8px 10px',
+            borderRadius: '8px',
+            background: '#0f172a',
+            color: '#ffffff',
+            fontSize: '13px',
+            fontWeight: 600,
+            textAlign: 'center',
+            textDecoration: 'none',
+          }}
+        >
+          Station details: next stops, facilities, buses
+        </a>
+      )}
       {!hasAnyData && (
         <p style={{ margin: '10px 0 0', fontSize: '12px', lineHeight: 1.45, color: '#6b7280' }}>
           This station does not currently have enough Rightmove map results to calculate median prices.
