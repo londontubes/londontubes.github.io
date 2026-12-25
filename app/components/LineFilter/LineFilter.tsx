@@ -9,6 +9,9 @@ export interface LineFilterProps {
   onChange: (codes: string[]) => void
   stationCounts: Record<string, number>
   onAnnounce?: (message: string) => void
+  /** When given, National Rail operators sit behind a switch (off = hidden). */
+  showNationalRail?: boolean
+  onNationalRailChange?: (show: boolean) => void
 }
 
 // Networks in the order people look for them. Multi-line networks get a
@@ -29,7 +32,12 @@ export default function LineFilter({
   onChange,
   stationCounts,
   onAnnounce,
+  showNationalRail,
+  onNationalRailChange,
 }: LineFilterProps) {
+  const hasRailSwitch = Boolean(onNationalRailChange)
+  const railHidden = hasRailSwitch && !showNationalRail
+  const railCount = useMemo(() => lines.filter((line) => line.mode === 'national-rail').length, [lines])
   const activeSet = useMemo(() => new Set(activeLineCodes), [activeLineCodes])
   const isAll = activeLineCodes.length === 0
 
@@ -38,8 +46,8 @@ export default function LineFilter({
       NETWORKS.map((network) => ({
         ...network,
         lines: lines.filter((line) => line.mode === network.mode),
-      })).filter((group) => group.lines.length > 0),
-    [lines]
+      })).filter((group) => group.lines.length > 0 && !(railHidden && group.mode === 'national-rail')),
+    [lines, railHidden]
   )
 
   const handleToggle = useCallback(
@@ -150,6 +158,24 @@ export default function LineFilter({
             </li>
           )
         })}
+        {hasRailSwitch && railCount > 0 && (
+          <li className="line-filter__item line-filter__rail-switch">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!railHidden}
+              className="line-filter__switch"
+              onClick={() => {
+                onNationalRailChange?.(railHidden)
+                onAnnounce?.(railHidden ? `Showing ${railCount} National Rail operators` : 'National Rail hidden')
+              }}
+            >
+              <span className="line-filter__switch-track" aria-hidden="true"><span className="line-filter__switch-thumb" /></span>
+              National Rail
+              <span className="line-filter__group-count" aria-hidden="true">{railCount}</span>
+            </button>
+          </li>
+        )}
       </ul>
     </nav>
   )

@@ -12,6 +12,8 @@ import type { TravelTimeResult } from '@/app/lib/map/travelTime'
 import { calculateDistance, WALK_SPEED_MPH, WALK_OVERHEAD_MINUTES, WALK_ROUTE_FACTOR } from '@/app/lib/map/proximity'
 import { stationMarkerAriaLabel } from '@/app/lib/a11y'
 import { getStaticTubeJourney } from '@/app/lib/map/staticTubeTimes'
+import { cleanStationName } from '@/app/lib/stationName'
+import { useStationSlugs } from '@/app/lib/useStationSlugs'
 import { formatCompactPounds, formatRentPcmLabel } from '@/app/lib/property/rightmoveStationPrices'
 import {
   buildRightmoveStationBuyUrls,
@@ -26,6 +28,22 @@ const DEFAULT_ZOOM = 11
 // Below this zoom, National Rail-only station markers are hidden unless one
 // of their lines is selected (their lines are still drawn).
 const NATIONAL_RAIL_MARKER_MIN_ZOOM = 11
+// Station names are drawn beside their markers from this zoom.
+const STATION_LABEL_MIN_ZOOM = 14
+// Smallest tap target for a station marker, however small its dot is drawn.
+const MIN_MARKER_HIT_PX = 24
+
+// Dot radius on the plain network map: small when zoomed out so central
+// London stays readable, growing as you zoom in.
+function networkMarkerRadius(zoom: number): number {
+  if (zoom <= 10) return 3
+  if (zoom >= 15) return 9
+  return [4, 5, 6, 7][Math.round(zoom) - 11] ?? 4
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+}
 
 function getContrastTextColor(backgroundColor: string) {
   const normalized = backgroundColor.trim().replace('#', '')
@@ -76,6 +94,10 @@ export interface MapCanvasProps {
   purpleReachInfo?: Record<string, { originStationId: string; minutes: number }>
   stationPropertySummaries?: Record<string, StationPropertySummary>
   renderStationCardContent?: (station: Station) => ReactNode
+  /** Lines left off the map entirely, with any station served only by them. */
+  hiddenLineCodes?: string[]
+  /** Pan to this station; change `nonce` to repeat for the same station. */
+  focusStation?: { stationId: string; nonce: number } | null
 }
 
 // Helper functions
@@ -206,6 +228,7 @@ interface StationCardContentProps {
   lines: TransitLine[]
   stations: Station[]
   journeyCache: MutableRefObject<Map<string, HoverJourneyPreview>>
+  stationSlug?: string
   amberUrl?: string
   universityName?: string
   propertySummary?: StationPropertySummary
@@ -297,6 +320,7 @@ function StationCardContent({
   lines,
   stations,
   journeyCache,
+  stationSlug,
   amberUrl,
   universityName,
   propertySummary,
@@ -696,6 +720,26 @@ function StationCardContent({
           })}
         </div>
       )}
+      {stationSlug && (
+        <a
+          href={`/stations/${stationSlug}/`}
+          className="station-card-details-link"
+          style={{
+            display: 'block',
+            marginTop: '10px',
+            padding: '8px 10px',
+            borderRadius: '6px',
+            background: '#0f172a',
+            color: '#ffffff',
+            fontSize: '13px',
+            fontWeight: 600,
+            textAlign: 'center',
+            textDecoration: 'none',
+          }}
+        >
+          Station details: next stops, facilities, buses
+        </a>
+      )}
       {hasCallToAction && (
         <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {!showInlinePropertyMetrics && hasPropertyCallToAction && (
@@ -753,7 +797,9 @@ function StationMarkers({
   universityDisplayName,
   renderStationCardContent,
   stationPropertySummaries,
+  stationSlugs,
 }: {
+  stationSlugs: Record<string, string>
   stations: Station[]
   activeSet: Set<string> | null
   filteredStationSet: Set<string> | null
@@ -836,15 +882,29 @@ function StationMarkers({
     return viewBounds.contains([s.position.coordinates[1], s.position.coordinates[0]])
   })
 
+  // Open the card for a newly selected station (a click on its marker, or a
+  // pick from the station search), once: closing it must not reopen it.
+  const popupOpenedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!selectedStation) popupOpenedFor.current = null
+  }, [selectedStation])
+  const openPopupOnce = (stationId: string) => (marker: L.Marker | null) => {
+    if (!marker || popupOpenedFor.current === stationId) return
+    popupOpenedFor.current = stationId
+    window.setTimeout(() => marker.openPopup(), 0)
+  }
+
   // Build simple circular icon (white default)
   const buildStationIcon = (
     station: Station,
     radius: number,
     isSelected: boolean,
     fillColor: string,
-    emphasis: 'normal' | 'green' | 'purple'
+    emphasis: 'normal' | 'green' | 'purple',
+    nameLabel: string | null = null
   ) => {
     const diameter = radius * 2
+    const hit = Math.max(diameter, MIN_MARKER_HIT_PX)
     const borderWidth = Math.max(2, Math.round(radius * 0.35))
     const label = stationMarkerAriaLabel(station)
     let borderColor = '#0f172a'
@@ -852,17 +912,21 @@ function StationMarkers({
     if (emphasis === 'purple') borderColor = '#5e35b1'
     if (isSelected) borderColor = '#1d4ed8'
     const boxShadow = isSelected ? '0 0 10px rgba(29, 78, 216, 0.45)' : '0 2px 6px rgba(15, 23, 42, 0.22)'
+    // The wrapper is the tap target; the dot is centred inside it.
     const html = `
-      <div
-        class="station-circle-icon"
-        aria-label="${label}"
-        style="width:${diameter}px;height:${diameter}px;border-radius:50%;background:${fillColor};border:${borderWidth}px solid ${borderColor};box-shadow:${boxShadow};"
-      ></div>`
+      <div style="width:${hit}px;height:${hit}px;display:flex;align-items:center;justify-content:center;position:relative;">
+        <div
+          class="station-circle-icon"
+          aria-label="${label}"
+          style="box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;background:${fillColor};border:${borderWidth}px solid ${borderColor};box-shadow:${boxShadow};"
+        ></div>
+        ${nameLabel ? `<span class="station-name-label" aria-hidden="true" style="left:${hit / 2 + radius + 4}px;">${escapeHtml(nameLabel)}</span>` : ''}
+      </div>`
     return L.divIcon({
       html,
       className: 'station-circle-icon-wrapper',
-      iconSize: [diameter, diameter],
-      iconAnchor: [diameter / 2, diameter / 2],
+      iconSize: [hit, hit],
+      iconAnchor: [hit / 2, hit / 2],
       popupAnchor: [0, -radius],
       tooltipAnchor: [0, -radius * 0.7],
     })
@@ -905,13 +969,19 @@ function StationMarkers({
           baseRadius = 12 // selected larger
         }
 
-        const radius = Math.round(baseRadius * scale)
+        // The plain network map (no walk/time filter): small dots that grow
+        // with zoom, interchanges a little larger, names once zoomed in.
+        const isPlainNetwork = !filterMode && !filteredStationSet
+        const radius = isPlainNetwork && !isSelected
+          ? networkMarkerRadius(zoomLevel) + (station.isInterchange ? 2 : 0)
+          : Math.round(baseRadius * scale)
         const icon = buildStationIcon(
           station,
           radius,
           isSelected,
             color,
-          isFiltered ? 'green' : isPurple ? 'purple' : 'normal'
+          isFiltered ? 'green' : isPurple ? 'purple' : 'normal',
+          isPlainNetwork && zoomLevel >= STATION_LABEL_MIN_ZOOM ? cleanStationName(station.displayName) : null
         )
         const amberUrl = universityMode && selectedUniversityId
           ? AMBER_URLS[selectedUniversityId]
@@ -935,6 +1005,7 @@ function StationMarkers({
               lines={lines}
               stations={stations}
               journeyCache={journeyCache}
+              stationSlug={stationSlugs[station.stationId]}
               amberUrl={amberUrl}
               universityName={universityDisplayName}
               propertySummary={stationPropertySummaries?.[station.stationId]}
@@ -946,6 +1017,7 @@ function StationMarkers({
             key={station.stationId}
             position={[station.position.coordinates[1], station.position.coordinates[0]]}
             icon={icon}
+            ref={isSelected ? openPopupOnce(station.stationId) : undefined}
             eventHandlers={{
               click: (e: L.LeafletMouseEvent) => {
                 L.DomEvent.stopPropagation(e)
@@ -1084,8 +1156,10 @@ function UniversityMarkers({
 
 export default function LeafletMapCanvas(props: MapCanvasProps) {
   const {
-    lines,
-    stations,
+    lines: allLines,
+    stations: allStations,
+    hiddenLineCodes,
+    focusStation,
     activeLineCodes,
     selectedStation,
     onStationSelect,
@@ -1105,6 +1179,30 @@ export default function LeafletMapCanvas(props: MapCanvasProps) {
 
   const mapRef = useRef<L.Map | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const stationSlugs = useStationSlugs()
+
+  // Hidden lines are dropped before anything else sees them, so they are not
+  // drawn (not even greyed out) and stations only they serve disappear.
+  const hiddenKey = hiddenLineCodes?.length ? [...hiddenLineCodes].sort().join('|') : ''
+  const { lines, stations } = useMemo(() => {
+    if (!hiddenKey) return { lines: allLines, stations: allStations }
+    const hidden = new Set(hiddenKey.split('|'))
+    return {
+      lines: allLines.filter((line) => !hidden.has(line.lineCode)),
+      stations: allStations.filter((station) => station.lineCodes.some((code) => !hidden.has(code))),
+    }
+  }, [allLines, allStations, hiddenKey])
+
+  const focusStationId = focusStation?.stationId
+  const focusNonce = focusStation?.nonce
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !focusStationId) return
+    const target = allStations.find((station) => station.stationId === focusStationId)
+    if (!target) return
+    const [lng, lat] = target.position.coordinates
+    map.setView([lat, lng], Math.max(map.getZoom(), STATION_LABEL_MIN_ZOOM), { animate: true })
+  }, [focusStationId, focusNonce, allStations])
 
   const stationIndex = useMemo(() => {
     const idx: Record<string, Station> = {}
@@ -1617,6 +1715,7 @@ export default function LeafletMapCanvas(props: MapCanvasProps) {
                 : undefined
             }
             renderStationCardContent={renderStationCardContent}
+            stationSlugs={stationSlugs}
           />
         )}
 

@@ -1,0 +1,101 @@
+.search {
+  position: relative;
+  flex: 1 1 18rem;
+  max-width: 26rem;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--text-3, #71717a);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  padding: 0.6rem 0.9rem 0.6rem 2.3rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+  background: var(--surface-2, #18181b);
+  color: var(--text-1, #fafafa);
+  /* 16px stops iOS zooming the page when the field is focused. */
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.input::placeholder {
+  color: var(--text-3, #71717a);
+}
+
+.input:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+}
+
+.results {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+  background: var(--surface-2, #18181b);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text-1, #fafafa);
+  font-size: 0.92rem;
+}
+
+.result[data-active] {
+  background: var(--surface-3, #27272a);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dots,
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: var(--text-3, #a1a1aa);
+}
+
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.empty {
+  padding: 0.65rem 0.7rem;
+  color: var(--text-2, #a1a1aa);
+  font-size: 0.88rem;
+}
