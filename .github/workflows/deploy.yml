@@ -87,10 +87,21 @@ jobs:
         run: npm run data:validate
       - name: Build & Export static site
         run: npx next build
+      - name: Work out which pages changed (IndexNow)
+        # Never block a deploy on this: it only speeds up re-crawling.
+        continue-on-error: true
+        run: npx tsx scripts/indexnow.ts
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
+      - name: Upload IndexNow payload
+        if: hashFiles('indexnow-payload.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexnow-payload
+          path: indexnow-payload.json
+          retention-days: 1
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -101,3 +112,24 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Download IndexNow payload
+        # Only the production branch tells search engines about changes.
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: indexnow-payload
+      - name: Notify search engines of changed pages (IndexNow)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          if [ ! -f indexnow-payload.json ]; then echo "No payload; skipping."; exit 0; fi
+          count=$(jq '.urlList | length' indexnow-payload.json)
+          if [ "$count" -eq 0 ]; then echo "No changed pages; skipping."; exit 0; fi
+          echo "Submitting $count changed URLs."
+          # Give the CDN a moment so the key file and new pages are reachable.
+          sleep 30
+          curl -sS -o /dev/null -w "IndexNow responded HTTP %{http_code}\n" \
+            -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            --data-binary @indexnow-payload.json
