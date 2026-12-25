@@ -1,0 +1,256 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+  background: var(--surface-2, #18181b);
+}
+
+.form:focus-within {
+  border-color: #7dd3fc;
+}
+
+.label {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--text-1, #fafafa);
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+}
+
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.6rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-1, #fafafa);
+  /* 16px stops iOS zooming the page when the field is focused. */
+  font-size: 1rem;
+}
+
+.input:focus {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-3, #71717a);
+}
+
+.submit,
+.clear,
+.more {
+  flex-shrink: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.submit {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.clear,
+.more {
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--text-2, #a1a1aa);
+}
+
+.more {
+  align-self: flex-start;
+}
+
+.examples,
+.chips,
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.examples,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.example {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px dashed var(--border-md, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--text-2, #a1a1aa);
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.example:hover,
+.example:focus-visible {
+  color: var(--text-1, #fafafa);
+  border-style: solid;
+  outline: none;
+}
+
+.outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.chip {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.18);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #dbeafe;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.count,
+.empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-1, #fafafa);
+}
+
+.note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-2, #a1a1aa);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.12));
+  background: var(--surface-2, #18181b);
+}
+
+.resultMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.resultName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-1, #fafafa);
+  font-size: 1rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(125, 211, 252, 0.5);
+  text-underline-offset: 3px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.facts {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-2, #a1a1aa);
+}
+
+.facts strong {
+  color: var(--text-1, #fafafa);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: auto;
+}
+
+.rightmove,
+.zoopla,
+.details {
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.rightmove {
+  background: #00deb6;
+  color: #05231d;
+}
+
+.zoopla {
+  background: #6f2cff;
+  color: #fff;
+}
+
+.details {
+  border: 1px solid var(--border-md, rgba(255, 255, 255, 0.16));
+  color: var(--text-1, #fafafa);
+}
+
+@media (max-width: 640px) {
+  .form {
+    flex-wrap: wrap;
+    padding: 0.6rem;
+  }
+
+  .label {
+    flex-basis: 100%;
+    border-right: 0;
+    padding: 0 0.25rem;
+  }
+
+  .input {
+    flex-basis: 100%;
+  }
+
+  .submit {
+    flex: 1 1 auto;
+  }
+}
