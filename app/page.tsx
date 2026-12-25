@@ -1,5 +1,8 @@
 import MapExperienceLoader from '@/app/components/MapExperience/MapExperienceLoader'
 import RevenueLaunchpad from '@/app/components/revenue/RevenueLaunchpad'
+import StatusStrip from '@/app/components/LiveStatus/StatusStrip'
+import MyStations from '@/app/components/StationLive/MyStations'
+import { getAllLines } from '@/app/lib/seo/stationPages'
 import { SEOContent } from '@/app/components/SEOContent'
 import { FAQ } from '@/app/components/FAQ'
 import type { Metadata } from 'next'
@@ -69,6 +72,12 @@ const faqStructuredData = {
 // Dynamic import of MapExperience with SSR disabled can cause blank HTML if nothing is rendered.
 // Instead we keep MapExperience SSR-capable and provide a static skeleton to ensure non-empty HTML.
 
+const statusLineNames = Object.fromEntries(
+  getAllLines()
+    .filter((line) => line.mode !== 'national-rail')
+    .map((line) => [line.lineCode, line.displayName]),
+)
+
 export default function HomePage() {
   return (
     <main>
@@ -84,10 +93,12 @@ export default function HomePage() {
       <noscript>
         <p>Interactive map requires JavaScript. Enable it to view the network.</p>
       </noscript>
+      <StatusStrip lineNames={statusLineNames} />
+      <MyStations />
       <MapExperienceLoader />
       <RevenueLaunchpad
-        title="Start with the highest-intent housing pages"
-        description="These pages are designed for visitors who are already comparing where to live, not just exploring the map. Use them to jump from commute research into student rooms and rental portals earlier."
+        title="Moving to London? Find where to live by Tube"
+        description="Area guides that compare commute times, rents and Tube links for students and renters, with shortcuts into room and rental searches."
         placementPrefix="home-launchpad"
       />
       <SEOContent />

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 import { SITE_URL, getAllLines, getLinePageData, getModeLabel, readableTextColor, type LinePageData } from '@/app/lib/seo/stationPages'
 import AdSlot from '@/app/components/ads/AdSlot'
+import LineStatusBadge from '@/app/components/LiveStatus/LineStatusBadge'
 import styles from '../../stations/Stations.module.css'
 
 interface PageProps {
@@ -128,6 +129,8 @@ export default function LinePage({ params }: PageProps) {
         </p>
         <h1 className={styles.title}>{name} stations</h1>
         <p className={styles.lead}>{summary(data)}</p>
+
+        {data.line.mode !== 'national-rail' && <LineStatusBadge lineCode={data.line.lineCode} name={name} />}
 
         {data.routes.length > 1 && (
           <section className={styles.section}>
