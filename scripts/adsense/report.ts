@@ -201,8 +201,16 @@ async function report() {
 
   const token = await accessToken()
   const { accounts } = await apiGet<{ accounts?: { name: string }[] }>('accounts', token)
-  const account = accounts?.[0]?.name
-  if (!account) fail('No AdSense account is visible to the signed-in Google account.')
+  // The publisher id the live site serves ads with (see app/layout.tsx).
+  const expected = 'accounts/pub-2691145261785175'
+  const account = accounts?.find((entry) => entry.name === expected)?.name
+  if (!account) {
+    const seen = accounts?.map((entry) => entry.name).join(', ') || 'none'
+    fail(
+      `The signed-in Google account cannot see ${expected}, the AdSense account londontubes.co.uk uses (visible: ${seen}). ` +
+        'Run "npm run adsense:auth" again and sign in with the Google account that owns that AdSense account.',
+    )
+  }
 
   const [byDate, byPage, byAdUnit, byFormat, byPlatform, byCountry] = await Promise.all([
     generate(account, token, 'DATE', days),
