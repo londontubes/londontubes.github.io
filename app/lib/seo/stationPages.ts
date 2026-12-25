@@ -13,6 +13,8 @@ import zonesJson from '@/public/data/station-zones.json'
 import pricesJson from '@/public/data/station-property-prices.json'
 import universitiesJson from '@/public/data/universities.json'
 import lineRoutesJson from '@/public/data/line-routes.json'
+import facilitiesJson from '@/public/data/station-facilities.json'
+import stationBusesJson from '@/public/data/station-buses.json'
 
 export const SITE_URL = 'https://londontubes.co.uk'
 
@@ -75,6 +77,41 @@ export interface NearbyUniversity {
   distanceMiles: number
 }
 
+export interface StationRef {
+  name: string
+  slug: string
+}
+
+/** Where the station sits on one of its lines. */
+export interface LinePosition {
+  line: TransitLine
+  /** The adjacent stops, across every branch that calls here. */
+  nextStops: StationRef[]
+  /** Where trains calling here start or finish. */
+  termini: StationRef[]
+  /** True when a route on this line starts or finishes here. */
+  isTerminus: boolean
+}
+
+type OpeningSpan = [string, string]
+
+/** Published by TfL for the station (see scripts/data/fetch-station-facilities.ts). */
+export interface StationFacilities {
+  address: string | null
+  postcode: string | null
+  facilities: Record<string, string>
+  ticketOffice: { monFri?: OpeningSpan; sat?: OpeningSpan; sun?: OpeningSpan } | null
+  nightTube: boolean
+  cycleHireDocks: number
+  taxiRanks: number
+}
+
+export interface StationBuses {
+  day: string[]
+  night: string[]
+  withinMetres: number
+}
+
 export interface StationPageData {
   station: Station
   slug: string
@@ -87,6 +124,10 @@ export interface StationPageData {
   price: StationPrice | null
   priceSampledAt: string | null
   universities: NearbyUniversity[]
+  linePositions: LinePosition[]
+  facilities: StationFacilities | null
+  facilitiesCheckedAt: string | null
+  buses: StationBuses | null
 }
 
 export function cleanStationName(displayName: string): string {
@@ -262,6 +303,50 @@ export function getStationPageData(slug: string): StationPageData | null {
   }
   universities.sort((a, b) => a.distanceMiles - b.distanceMiles)
 
+  const refFor = (id: string): StationRef | null => {
+    const other = stations.find((s) => s.stationId === id)
+    const otherSlug = slugById.get(id)
+    return other && otherSlug ? { name: cleanStationName(other.displayName), slug: otherSlug } : null
+  }
+  const linePositions: LinePosition[] = []
+  for (const line of stationLines) {
+    const routes = (lineRoutesJson.lines as Record<string, { name: string; stationIds: string[] }[]>)[line.lineCode] ?? []
+    const nextIds = new Set<string>()
+    const terminusIds = new Set<string>()
+    let isTerminus = false
+    for (const route of routes) {
+      const ids = route.stationIds
+      const index = ids.indexOf(station.stationId)
+      if (index === -1) continue
+      for (const id of [ids[index - 1], ids[index + 1]]) if (id && id !== station.stationId) nextIds.add(id)
+      for (const id of [ids[0], ids[ids.length - 1]]) {
+        if (id === station.stationId) isTerminus = true
+        else if (id) terminusIds.add(id)
+      }
+    }
+    const toRefs = (ids: Set<string>) =>
+      [...ids].map(refFor).filter((ref): ref is StationRef => Boolean(ref)).sort((a, b) => a.name.localeCompare(b.name))
+    const nextStops = toRefs(nextIds)
+    if (nextStops.length > 0) linePositions.push({ line, nextStops, termini: toRefs(terminusIds), isTerminus })
+  }
+
+  const rawFacilities = (facilitiesJson.stations as unknown as Record<string, StationFacilities>)[station.stationId]
+  // TfL has no detail for some stations; only keep entries that say something.
+  const facilities =
+    rawFacilities && (rawFacilities.address || Object.keys(rawFacilities.facilities).length > 0)
+      ? { ...rawFacilities, address: rawFacilities.address?.replace(/,? ?London Underground Ltd\.?/i, '') ?? null }
+      : null
+
+  const busCodes = (stationBusesJson.stations as Record<string, string[]>)[station.stationId] ?? []
+  const isNightBus = (code: string) => /^N\d/.test(code)
+  const buses: StationBuses | null = busCodes.length
+    ? {
+        day: busCodes.filter((code) => !isNightBus(code)),
+        night: busCodes.filter(isNightBus),
+        withinMetres: stationBusesJson.maxDistanceMetres,
+      }
+    : null
+
   return {
     station,
     slug,
@@ -274,6 +359,10 @@ export function getStationPageData(slug: string): StationPageData | null {
     price,
     priceSampledAt: price ? pricesJson.generatedAt : null,
     universities,
+    linePositions,
+    facilities,
+    facilitiesCheckedAt: facilities ? facilitiesJson.generatedAt : null,
+    buses,
   }
 }
 
