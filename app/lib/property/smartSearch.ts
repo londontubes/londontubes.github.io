@@ -8,7 +8,7 @@
 import type { Station, TransitLine } from '@/app/types/transit'
 import type { StationPropertySummary } from '@/app/types/property'
 import type { UniversitiesDataset } from '@/app/types/university'
-import { calculateDistance } from '@/app/lib/map/proximity'
+import { calculateDistance, WALK_OVERHEAD_MINUTES, WALK_ROUTE_FACTOR, WALK_SPEED_MPH } from '@/app/lib/map/proximity'
 import { shortestPathsFrom, type StationGraph } from '@/app/lib/map/stationGraph'
 import { cleanStationName } from '@/app/lib/stationName'
 import { MIN_RENT_SAMPLE, MIN_SALE_SAMPLE, PRICE_SAMPLE_EXCLUDED } from '@/app/lib/property/priceSampleExclusions'
@@ -28,6 +28,8 @@ export interface SmartQuery {
   lineCodes: string[]
   commute: { stationId: string; stationName: string; maxMinutes: number } | null
   nearStation: { stationId: string; stationName: string } | null
+  /** "5 minutes' walk from Euston": stations within that walk of the named one. */
+  walk: { stationId: string; stationName: string; maxMinutes: number } | null
   university: { universityId: string; name: string } | null
   cheapestFirst: boolean
   /** Things the visitor asked for that the station data cannot answer. */
@@ -52,10 +54,24 @@ export interface SmartResult {
   price: number | null
   listingCount: number
   commuteMinutes: number | null
+  /** Walk from the station named in a walking-distance search. */
+  walkMinutes: number | null
   distanceMiles: number | null
 }
 
 const NEAR_STATION_MILES = 1
+const DEFAULT_WALK_MINUTES = 10
+
+/** Same estimate the rest of the site uses for a walk between two points. */
+function walkMinutesFor(distanceMiles: number): number {
+  return ((distanceMiles * WALK_ROUTE_FACTOR) / WALK_SPEED_MPH) * 60 + WALK_OVERHEAD_MINUTES
+}
+
+/** Straight-line miles covered by a walk of this many minutes (at least a quarter mile, the portals' smallest radius). */
+export function walkRadiusMiles(minutes: number): number {
+  const miles = (Math.max(minutes - WALK_OVERHEAD_MINUTES, 0) / 60) * WALK_SPEED_MPH / WALK_ROUTE_FACTOR
+  return miles <= 0.25 ? 0.25 : miles <= 0.5 ? 0.5 : 1
+}
 const NEAR_UNIVERSITY_MILES = 1.5
 
 const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }
@@ -161,6 +177,7 @@ export function parseSmartQuery(input: string, ctx: SmartSearchContext): SmartQu
     lineCodes: [],
     commute: null,
     nearStation: null,
+    walk: null,
     university: null,
     cheapestFirst: false,
     unsupported: [],
@@ -175,6 +192,31 @@ export function parseSmartQuery(input: string, ctx: SmartSearchContext): SmartQu
       query.university = { universityId, name: feature.properties.displayName }
       text = text.replace(pattern, ' ')
       break
+    }
+  }
+
+  // Walk: "5 mins walk to Euston station", "10 minute walk from Brixton",
+  // "walking distance of Angel". Checked before the commute, which would
+  // otherwise read the minutes as a Tube journey.
+  const placeEnd =
+    '(?=\\s*(?:,|\\.|;|$|\\band\\b|\\bon\\b|\\bin\\b|\\bnear\\b|\\bwith\\b|\\bunder\\b|\\bbelow\\b|\\bfor\\b|\\bzones?\\b|\\bmax\\b|\\bup to\\b|£|\\d))'
+  const walk =
+    take(
+      new RegExp(
+        `(\\d{1,2})\\s*-?\\s*(?:min|mins|minute|minutes)(?:'s|s')?\\s+(?:walk|walking|on foot)(?:\\s+distance)?\\s+(?:of|to|from)\\s+([a-z'& .-]+?)${placeEnd}`
+      )
+    ) ??
+    take(new RegExp(`()(?:walking distance|short walk|a walk)\\s+(?:of|to|from)\\s+([a-z'& .-]+?)${placeEnd}`))
+  if (walk) {
+    const station = resolveStation(walk[2], ctx)
+    if (station) {
+      query.walk = {
+        stationId: station.stationId,
+        stationName: cleanStationName(station.displayName),
+        maxMinutes: walk[1] ? Number(walk[1]) : DEFAULT_WALK_MINUTES,
+      }
+    } else {
+      query.unresolvedPlace = walk[2].trim()
     }
   }
 
@@ -289,6 +331,7 @@ export function hasFilters(query: SmartQuery): boolean {
       query.zones ||
       query.lineCodes.length ||
       query.commute ||
+      query.walk ||
       query.nearStation ||
       query.university ||
       query.cheapestFirst
@@ -303,6 +346,15 @@ export function hasFilters(query: SmartQuery): boolean {
 export function salePricesApply(query: SmartQuery): boolean {
   if (query.intent !== 'buy') return true
   return query.propertyType !== 'flat' && !(query.bedrooms !== null && query.bedrooms < 3)
+}
+
+/**
+ * Whether the budget narrows the list of areas. It does not when the sale
+ * sample cannot price what was asked for, or when the visitor named the exact
+ * area by walking distance: then the budget only goes to the listing sites.
+ */
+export function budgetFiltersAreas(query: SmartQuery): boolean {
+  return salePricesApply(query) && !query.walk
 }
 
 export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): SmartResult[] {
@@ -324,7 +376,9 @@ export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): Smar
         ?.properties.campuses.map((campus) => campus.coordinates) ?? []
     : []
   const pricesApply = salePricesApply(query)
-  const wantsPrice = pricesApply && (query.maxPrice !== null || query.minPrice !== null || query.cheapestFirst)
+  const wantsPrice =
+    budgetFiltersAreas(query) && (query.maxPrice !== null || query.minPrice !== null || query.cheapestFirst)
+  const walkOrigin = query.walk ? ctx.stations.find((station) => station.stationId === query.walk!.stationId) : undefined
 
   const results: SmartResult[] = []
   for (const station of ctx.stations) {
@@ -347,6 +401,15 @@ export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): Smar
     }
 
     let distance: number | null = null
+    let walkMinutes: number | null = null
+    if (query.walk) {
+      if (!walkOrigin) continue
+      const isOrigin = station.stationId === walkOrigin.stationId
+      distance = calculateDistance(walkOrigin.position.coordinates, station.position.coordinates)
+      // The named station always counts, however short the walk asked for.
+      walkMinutes = isOrigin ? 0 : Math.round(walkMinutesFor(distance))
+      if (!isOrigin && walkMinutesFor(distance) > query.walk.maxMinutes) continue
+    }
     if (nearOrigin) {
       distance = calculateDistance(nearOrigin.position.coordinates, station.position.coordinates)
       if (distance > NEAR_STATION_MILES) continue
@@ -362,8 +425,8 @@ export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): Smar
     const sampled = query.intent === 'rent' ? summary?.medianRentPcm ?? null : summary?.medianSalePrice ?? null
     const price = enoughListings && pricesApply ? sampled : null
     if (wantsPrice && price === null) continue
-    if (query.maxPrice !== null && price !== null && price > query.maxPrice) continue
-    if (query.minPrice !== null && price !== null && price < query.minPrice) continue
+    if (wantsPrice && query.maxPrice !== null && price !== null && price > query.maxPrice) continue
+    if (wantsPrice && query.minPrice !== null && price !== null && price < query.minPrice) continue
 
     results.push({
       station,
@@ -372,6 +435,7 @@ export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): Smar
       price,
       listingCount,
       commuteMinutes: minutes,
+      walkMinutes,
       distanceMiles: distance === null ? null : Math.round(distance * 10) / 10,
     })
   }
@@ -379,6 +443,7 @@ export function runSmartSearch(query: SmartQuery, ctx: SmartSearchContext): Smar
   const byPrice = (a: SmartResult, b: SmartResult) =>
     (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY)
   results.sort((a, b) => {
+    if (query.walk) return (a.walkMinutes ?? 0) - (b.walkMinutes ?? 0) || a.name.localeCompare(b.name)
     // With a budget, the useful order is best value; the commute is a limit.
     if (query.cheapestFirst || query.maxPrice !== null) {
       return byPrice(a, b) || (a.commuteMinutes ?? 0) - (b.commuteMinutes ?? 0) || a.name.localeCompare(b.name)
@@ -404,6 +469,7 @@ export function describeQuery(query: SmartQuery, ctx: SmartSearchContext): strin
   if (query.maxPrice !== null) chips.push(`Up to ${pounds(query.maxPrice)}${suffix}`)
   if (query.minPrice !== null) chips.push(`From ${pounds(query.minPrice)}${suffix}`)
   if (query.commute) chips.push(`Within ${query.commute.maxMinutes} min of ${query.commute.stationName}`)
+  if (query.walk) chips.push(`Within ${query.walk.maxMinutes} min walk of ${query.walk.stationName}`)
   if (query.zones) chips.push(`Zone${query.zones.length > 1 ? 's' : ''} ${query.zones.join(', ')}`)
   for (const code of query.lineCodes) {
     const line = ctx.lines.find((l) => l.lineCode === code)
@@ -426,7 +492,7 @@ function roundUpPrice(value: number, intent: SearchIntent): number {
 }
 
 /** Applies the visitor's budget, bedrooms and property type to a Rightmove or Zoopla search link. */
-export function tailorPortalUrl(rawUrl: string, query: SmartQuery): string {
+export function tailorPortalUrl(rawUrl: string, query: SmartQuery, radiusMiles?: number): string {
   let url: URL
   try {
     url = new URL(rawUrl)
@@ -439,6 +505,7 @@ export function tailorPortalUrl(rawUrl: string, query: SmartQuery): string {
   const min = query.minPrice !== null ? String(query.minPrice) : null
   const beds = query.bedrooms !== null ? String(query.bedrooms) : null
 
+  if (radiusMiles) params.set('radius', String(radiusMiles))
   if (isRightmove) {
     if (max) params.set('maxPrice', max)
     if (min) params.set('minPrice', min)

@@ -73,6 +73,14 @@ describe('parseSmartQuery', () => {
     expect(parseSmartQuery('flat near Brixton', ctx).nearStation?.stationName).toBe('Brixton')
   })
 
+  it('reads walking distance to a station as a walk, not a Tube journey', () => {
+    const query = parseSmartQuery('3 bed house under £650k with 5 mins walk to Euston station', ctx)
+    expect(query).toMatchObject({ intent: 'buy', bedrooms: 3, propertyType: 'house', maxPrice: 650000, commute: null })
+    expect(query.walk).toMatchObject({ stationName: 'Euston', maxMinutes: 5 })
+    expect(parseSmartQuery('flat within walking distance of Angel', ctx).walk).toMatchObject({ stationName: 'Angel', maxMinutes: 10 })
+    expect(parseSmartQuery('10 minute walk from Brixton', ctx).walk?.maxMinutes).toBe(10)
+  })
+
   it('reports listing features it cannot search', () => {
     const query = parseSmartQuery('London flat near a park, full of light', ctx)
     expect(query.unsupported).toEqual(expect.arrayContaining(['near a park', 'natural light']))
@@ -121,6 +129,21 @@ describe('runSmartSearch', () => {
     expect(results.every((result) => result.price === null)).toBe(true)
   })
 
+  it('returns only the named station for a short walk, whatever the budget', () => {
+    const query = parseSmartQuery('3 bed house under £650k with 5 mins walk to Euston station', ctx)
+    const results = runSmartSearch(query, ctx)
+    expect(results.map((result) => result.name)).toEqual(['Euston'])
+    expect(results[0].walkMinutes).toBe(0)
+    expect(describeQuery(query, ctx)).toContain('Within 5 min walk of Euston')
+  })
+
+  it('widens to neighbouring stations for a longer walk, nearest first', () => {
+    const results = runSmartSearch(parseSmartQuery('flat to rent 15 min walk from Euston', ctx), ctx)
+    expect(results[0].name).toBe('Euston')
+    expect(results.length).toBeGreaterThan(1)
+    expect(results.every((result) => result.walkMinutes! <= 15)).toBe(true)
+  })
+
   it('describes what it understood', () => {
     const chips = describeQuery(parseSmartQuery('2 bed to rent under £1,800 zone 2', ctx), ctx)
     expect(chips).toEqual(['To rent', '2 bed', 'Up to £1,800 pcm', 'Zone 2'])
@@ -149,5 +172,10 @@ describe('tailorPortalUrl', () => {
     expect(url.searchParams.get('price_max')).toBe('450000')
     expect(url.searchParams.get('beds_min')).toBe('2')
     expect(url.searchParams.getAll('property_sub_type')).toEqual(['flat'])
+  })
+
+  it('narrows the search radius for a walking-distance search', () => {
+    const url = new URL(tailorPortalUrl('https://www.rightmove.co.uk/property-for-sale/map.html?radius=0.5', query, 0.25))
+    expect(url.searchParams.get('radius')).toBe('0.25')
   })
 })
