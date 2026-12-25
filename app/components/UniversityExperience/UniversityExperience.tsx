@@ -13,6 +13,8 @@ import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { trackUniversitySelect, trackUniversityDeselect, trackCampusApply, trackLineFilterChange, trackRadiusChange, trackTimeFilterChange, trackFilterModeChange } from '@/app/lib/analytics'
 import styles from './UniversityExperience.module.css'
 import LineFilter from '@/app/components/LineFilter/LineFilter'
+import StationSearch from '@/app/components/StationSearch/StationSearch'
+import { useNetworkControls } from '@/app/lib/useNetworkControls'
 import MapCanvas from '@/app/components/MapCanvas/MapCanvasWrapper'
 import { CampusSelector } from '@/app/components/CampusSelector'
 import { RadiusSlider } from '@/app/components/RadiusSlider'
@@ -450,6 +452,8 @@ export default function UniversityExperience({
   }, [selectedUniversityId])
   
   const [selectedStation, setSelectedStation] = useState<Station | null>(null)
+  const { showNationalRail, hiddenLineCodes, handleNationalRailChange, focusStation, handleSearchSelect } =
+    useNetworkControls({ lines, stations, setActiveLineCodes, setSelectedStation })
 
   // Previously required a selected green station; now enable tube time slider whenever
   // there is at least one walk-reachable (green) station while in walk mode.
@@ -481,12 +485,17 @@ export default function UniversityExperience({
 
   return (
     <div className="map-experience university-experience">
+      <div className="map-experience__header-inline">
+        <StationSearch stations={stations} lines={lines} onSelect={handleSearchSelect} />
+      </div>
       <LineFilter
         lines={lines}
         activeLineCodes={activeLineCodes}
         onChange={handleFilterChange}
         stationCounts={stationCounts}
         onAnnounce={handleAnnounce}
+        showNationalRail={showNationalRail}
+        onNationalRailChange={handleNationalRailChange}
       />
 
       {/* Show university selection grid when no university is selected */}
@@ -567,6 +576,8 @@ export default function UniversityExperience({
         selectedStation={selectedStation}
         onStationSelect={setSelectedStation}
         lineLabels={lineLabels}
+        hiddenLineCodes={hiddenLineCodes}
+        focusStation={focusStation}
         universities={universitiesDataset}
         universityMode={true}
         selectedUniversityId={selectedUniversityId}
