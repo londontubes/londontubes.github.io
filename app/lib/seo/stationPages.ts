@@ -8,6 +8,7 @@ import type { Station, TransitLine } from '@/app/types/transit'
 import type { UniversitiesDataset } from '@/app/types/university'
 import { loadStaticTransitData } from '@/app/lib/data/load-static-data'
 import { cleanStationName } from '@/app/lib/stationName'
+import { PRICE_SAMPLE_EXCLUDED } from '@/app/lib/property/priceSampleExclusions'
 import { calculateDistance, WALK_OVERHEAD_MINUTES, WALK_ROUTE_FACTOR, WALK_SPEED_MPH } from '@/app/lib/map/proximity'
 import { buildStationGraph, shortestPathsFrom, type StationGraph } from '@/app/lib/map/stationGraph'
 import zonesJson from '@/public/data/station-zones.json'
@@ -40,10 +41,6 @@ const JOURNEY_HUBS = [
   'HUBCAW',
 ] as const
 
-// Sampled before their Rightmove ids were corrected (they pointed at West
-// Acton, Barrhead, Warren Street, Walthamstow Queens Road and the Underground
-// station), so the stored figures describe the wrong place.
-const PRICE_SAMPLE_EXCLUDED = new Set(['HUBWAT', 'HUBBAN', 'HUBVIC', '940GZZLUUXB', '910GBTHNLGR'])
 
 // The price sample uses the site's own Rightmove searches (see
 // RIGHTMOVE_RENT_SEARCH_CONFIG / RIGHTMOVE_BUY_SEARCH_CONFIG), so describe

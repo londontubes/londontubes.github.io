@@ -10,6 +10,7 @@ import { createLineLabelMap } from '@/app/lib/data/load-static-data'
 import type { Station, TransitDataset } from '@/app/types/transit'
 import type { StationPropertyDataset } from '@/app/types/property'
 import PropertyStationCard from './PropertyStationCard'
+import SmartSearch from './SmartSearch'
 
 interface PropertyExperienceProps {
   dataset: TransitDataset
@@ -56,6 +57,13 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
     return `${activeLineCodes.length} lines selected`
   }, [activeLineCodes, lineLabels])
 
+  // Stations matched by the smart search; null shows the whole network.
+  const [smartStationIds, setSmartStationIds] = useState<string[] | null>(null)
+  const handleSmartPick = useCallback(
+    (station: Station) => handleSearchSelect({ kind: 'station', station, name: station.displayName }),
+    [handleSearchSelect]
+  )
+
   const handleFilterChange = useCallback((codes: string[]) => {
     setActiveLineCodes(codes)
   }, [])
@@ -86,6 +94,14 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
         <StationSearch stations={stations} lines={lines} onSelect={handleSearchSelect} />
       </header>
 
+      <SmartSearch
+        stations={stations}
+        lines={lines}
+        propertyDataset={propertyDataset}
+        onResults={setSmartStationIds}
+        onStationPick={handleSmartPick}
+      />
+
       <LineFilter
         lines={lines}
         activeLineCodes={activeLineCodes}
@@ -105,6 +121,7 @@ export default function PropertyExperience({ dataset, propertyDataset }: Propert
         lineLabels={lineLabels}
         hiddenLineCodes={hiddenLineCodes}
         focusStation={focusStation}
+        filteredStationIds={smartStationIds ?? undefined}
         renderStationCardContent={(station) => (
           <PropertyStationCard
             station={station}
