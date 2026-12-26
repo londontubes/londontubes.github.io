@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, type CSSProperties } from 'react'
 import type { TransitLine } from '@/app/types/transit'
 
 export interface LineFilterProps {
@@ -96,12 +96,11 @@ export default function LineFilter({
           aria-pressed={selected}
           className="line-filter__button"
           data-line-code={line.lineCode}
-          style={{
-            backgroundColor: line.brandColor,
-            color: line.textColor,
-            opacity: selected || isAll ? 1 : 0.4,
-            outline: selected ? '2px solid #000' : 'none',
-          }}
+          data-dimmed={!selected && !isAll ? '' : undefined}
+          title={`${line.displayName}: ${stationCounts[line.lineCode] ?? 0} stations`}
+          // The line colour is an accent (a dot) until the line is selected,
+          // when it fills the chip. See .line-filter__button in globals.css.
+          style={{ '--line-color': line.brandColor, '--line-text': line.textColor } as CSSProperties}
         >
           <span className="line-filter__name">{line.displayName}</span>
           <span className="line-filter__count" aria-hidden="true">
@@ -121,12 +120,6 @@ export default function LineFilter({
             onClick={handleResetAll}
             aria-pressed={isAll}
             className="line-filter__button line-filter__button--all"
-            style={{
-              backgroundColor: '#222',
-              color: '#fff',
-              opacity: 1,
-              outline: isAll ? '2px solid #000' : 'none',
-            }}
           >
             All Lines
           </button>
