@@ -137,8 +137,8 @@ export function UniversitySEOContent() {
           <div className={styles.cta}>
             <h4>Prefer page-by-page housing guides?</h4>
             <p>
-              Browse our student accommodation landing pages for university-specific commute advice,
-              property-search shortcuts, and faster access to high-intent housing tools.
+              Browse our student accommodation guides for university-specific commute advice and
+              direct links to rental searches.
             </p>
             <p>
               <a href="/student-accommodation/">Open the student accommodation hub →</a>

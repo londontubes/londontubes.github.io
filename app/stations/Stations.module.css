@@ -197,3 +197,82 @@
   margin: 1rem 0 0.25rem;
   color: rgba(148, 163, 184, 0.95);
 }
+
+/* Line chips inside tables: the table-link rule above removes horizontal
+   padding, which leaves the name touching the rounded ends. */
+.table td a.chip {
+  padding: 0.35rem 0.75rem;
+  white-space: nowrap;
+}
+
+/* ─── Stations A–Z: search and letter shortcuts ─────────────────── */
+.directoryTools {
+  margin: 1.25rem 0;
+}
+
+.searchLabel {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.searchInput::placeholder {
+  color: rgba(148, 163, 184, 0.9);
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.searchStatus {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  color: rgba(203, 213, 225, 0.95);
+}
+
+.letterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+}
+
+.letterBar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.letterBar a:hover,
+.letterBar a:focus-visible {
+  background: #7dd3fc;
+  color: #020617;
+  outline: none;
+}
+
+/* Leave room for the sticky site navigation when jumping to a letter. */
+.letterHeading {
+  scroll-margin-top: 4.5rem;
+}

@@ -129,14 +129,18 @@ export default function StudentAccommodationLandingPage({ params }: PageProps) {
               <h2>Best starting station</h2>
               <div className={styles.metaList}>
                 <p>{page.searchStationName}</p>
-                <p>This station is used as the quickest jump into relevant rental listings and map discovery for this page.</p>
+                <p>The rental searches and map links on this page start from this station.</p>
               </div>
             </div>
             <div className={styles.metaCard}>
-              <h2>Intent segment</h2>
+              <h2>Who this guide is for</h2>
               <div className={styles.metaList}>
-                <p>{page.intentSegment === 'student-housing' ? 'Student housing' : 'Commuter rentals'}</p>
-                <p>Every monetized surface on this page carries intent, partner, and placement analytics for later optimisation.</p>
+                <p>{page.intentSegment === 'student-housing' ? 'Students' : 'Commuters renting in London'}</p>
+                <p>
+                  {page.intentSegment === 'student-housing'
+                    ? 'Anyone looking for a room or flat-share within an easy commute of campus.'
+                    : 'Anyone choosing where to rent by journey time and monthly cost.'}
+                </p>
               </div>
             </div>
           </div>

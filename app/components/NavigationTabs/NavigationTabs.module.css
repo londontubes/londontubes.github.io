@@ -103,6 +103,16 @@
     overflow-x: auto;
     scrollbar-width: none;
     flex-wrap: nowrap;
+    /* Fade the right edge so it is clear the tabs carry on off-screen; the
+       extra padding lets the last tab scroll clear of the fade. */
+    padding-right: 2.5rem;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  /* The right-hand group no longer needs pushing apart once the row scrolls. */
+  .blogItem {
+    margin-left: 0;
   }
 
   .tabList::-webkit-scrollbar {

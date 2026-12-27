@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject, ReactNode } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap, useMapEvents, Marker, Tooltip } from 'react-leaflet'
+import ScrollZoomGuard from './ScrollZoomGuard'
 import { trackStationSelect, trackMapZoom, trackZooplaClick, trackRightmoveClick, trackAmberClick } from '@/app/lib/analytics'
 import L from 'leaflet'
 import type { StationPropertySummary } from '@/app/types/property'
@@ -29,6 +30,9 @@ const DEFAULT_ZOOM = 11
 // of their lines is selected (their lines are still drawn).
 const NATIONAL_RAIL_MARKER_MIN_ZOOM = 11
 // Station names are drawn beside their markers from this zoom.
+// Great Britain, with a margin: National Rail routes run as far as Scotland and Cornwall.
+const MIN_ZOOM = 6
+const MAX_BOUNDS: [[number, number], [number, number]] = [[48.5, -10.5], [60.5, 5]]
 const STATION_LABEL_MIN_ZOOM = 14
 // Smallest tap target for a station marker, however small its dot is drawn.
 const MIN_MARKER_HIT_PX = 24
@@ -1585,12 +1589,16 @@ export default function LeafletMapCanvas(props: MapCanvasProps) {
           zoom={DEFAULT_ZOOM}
           style={{ position: 'absolute', inset: 0, background: '#ffffff' }}
           zoomControl={true}
+          minZoom={MIN_ZOOM}
+          maxBounds={MAX_BOUNDS}
+          maxBoundsViscosity={1}
           ref={(mapInstance) => {
             if (mapInstance) {
               mapRef.current = mapInstance
             }
           }}
         >
+        <ScrollZoomGuard />
         {/* Standard colorful OpenStreetMap tiles - similar to Google Maps */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
