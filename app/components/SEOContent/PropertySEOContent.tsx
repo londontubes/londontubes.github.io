@@ -98,8 +98,8 @@ export function PropertySEOContent() {
           <div className={styles.cta}>
             <h3>Need commute-led housing guides with station shortcuts?</h3>
             <p>
-              The student accommodation hub turns the map into page-by-page area guides with internal links and direct
-              rental-search shortcuts for high-intent housing research.
+              The student accommodation hub turns the map into area-by-area guides, each with direct links to rental
+              searches around the right stations.
             </p>
             <p>
               <a href="/student-accommodation/">Browse the accommodation hub →</a>
@@ -110,14 +110,6 @@ export function PropertySEOContent() {
         </article>
 
         <aside className={styles.keywords}>
-          <p className={styles.keywordText}>
-            <small>
-              <strong>Related searches:</strong> london property map by tube station, london rent by station,
-              london house prices near tube stations, cheapest tube stations to rent, elizabeth line property prices,
-              london commuter property search, rightmove tube station search, zoopla tube station search,
-              where to live in london by commute and rent, london station rent comparison, london station sale price map
-            </small>
-          </p>
           <div className={styles.sidebarAd}>
             <AdUnit style={{ minHeight: '250px' }} />
           </div>

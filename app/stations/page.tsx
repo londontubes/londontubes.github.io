@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 
 import { SITE_URL, getAllLines, getAllStationsSorted, getModeLabel } from '@/app/lib/seo/stationPages'
 import styles from './Stations.module.css'
+import StationsDirectory from './StationsDirectory'
 
 const title = 'All London stations A–Z: Tube, Elizabeth line, DLR, Overground & Tram'
 const description =
@@ -62,16 +63,12 @@ export default function StationsIndexPage() {
         </p>
         <p><Link href="/lines/" className={styles.buttonGhost}>Browse by line</Link></p>
 
-        {[...byLetter.entries()].map(([letter, entries]) => (
-          <section key={letter} className={styles.section} aria-labelledby={`letter-${letter}`}>
-            <h2 id={`letter-${letter}`}>{letter}</h2>
-            <ul className={`${styles.list} ${styles.columns}`}>
-              {entries.map((entry) => (
-                <li key={entry.slug}><Link href={`/stations/${entry.slug}/`}>{entry.name}</Link></li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <StationsDirectory
+          groups={[...byLetter.entries()].map(([letter, entries]) => ({
+            letter,
+            entries: entries.map((entry) => ({ name: entry.name, slug: entry.slug })),
+          }))}
+        />
       </div>
     </main>
   )

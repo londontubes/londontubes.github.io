@@ -814,6 +814,8 @@ main {
   .line-filter__group-toggle {
     flex-shrink: 0;
     font-size: 0.62rem;
+    /* Match the chips' height so the label is as easy to tap. */
+    min-height: 32px;
   }
 
   .map-shell {
@@ -945,4 +947,28 @@ ins.adsbygoogle[data-ad-status='unfilled'] {
 
 .line-filter__rail-switch {
   flex-shrink: 0;
+}
+
+/* ─── "Use Ctrl + scroll to zoom" hint over maps (see ScrollZoomGuard) ─── */
+.leaflet-container[data-scroll-hint]::after {
+  content: attr(data-scroll-hint);
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.leaflet-container.map-scroll-hint-visible::after {
+  opacity: 1;
 }

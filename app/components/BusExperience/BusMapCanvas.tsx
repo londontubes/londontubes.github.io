@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Popup, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import ScrollZoomGuard from '@/app/components/MapCanvas/ScrollZoomGuard'
 import type { BusRoute, BusStop } from '@/app/types/transit'
 import type { ReachableBusStop } from '@/app/lib/map/busGraph'
 import {
@@ -252,7 +253,15 @@ export default function BusMapCanvas({
 
   return (
     <section className="map-shell" aria-label="London bus map">
-      <MapContainer center={LONDON_CENTER} zoom={DEFAULT_ZOOM} className="map-canvas" scrollWheelZoom>
+      <MapContainer
+        center={LONDON_CENTER}
+        zoom={DEFAULT_ZOOM}
+        className="map-canvas"
+        minZoom={9}
+        maxBounds={[[50.9, -1.3], [52.1, 1.1]]}
+        maxBoundsViscosity={1}
+      >
+        <ScrollZoomGuard />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -460,19 +460,6 @@ export function SEOContent() {
         </article>
 
         <aside className={styles.keywords}>
-          <p className={styles.keywordText}>
-            <small>
-              <strong>Related searches:</strong> london tube map 2026, london underground map 2026,
-              interactive tube map, tfl map, london metro map, london subway map, elizabeth line map,
-              crossrail map, dlr map, tube stations, underground lines, night tube, tube zones,
-              nearest tube station, london transport map, london underground stations, 2026 tube map,
-              map of london underground 2026, london interactive tube map, mapa metro de londres,
-              mapa metro londres, elizabeth line stations, piccadilly line, central line,
-              northern line, victoria line, jubilee line, district line, circle line,
-              bakerloo line, metropolitan line, hammersmith city line, waterloo city line,
-              heathrow tube, university tube stations
-            </small>
-          </p>
           <div className={styles.sidebarAd}>
             <AdUnit style={{ minHeight: '250px' }} />
           </div>

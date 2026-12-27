@@ -68,7 +68,7 @@ export default function StudentAccommodationHubPage() {
             <h1 className={styles.title}>Find London student areas that actually work on a daily commute</h1>
             <p className={styles.lead}>
               This hub turns the London Tube Map into a housing shortlist. Start with your university or commute pattern,
-              open the right landing page, and move straight into verified student rooms or rental listings when an area looks viable.
+              open the right guide, and move straight into verified student rooms or rental listings when an area looks viable.
             </p>
             <div className={styles.heroActions}>
               <Link href="/universities/" className={styles.primaryButton}>
@@ -82,13 +82,14 @@ export default function StudentAccommodationHubPage() {
 
           <div className={styles.heroMeta}>
             <div className={styles.metaCard}>
-              <h2>What this section does differently</h2>
+              <h2>How these guides help</h2>
               <div className={styles.metaList}>
-                <p>Targets housing intent instead of broad travel queries.</p>
-                <p>Keeps area advice tied to real tube corridors and university journeys.</p>
-                <p>Surfaces monetized actions before you need a map marker click.</p>
+                <p>Start from where you study or work, not from a list of postcodes.</p>
+                <p>Every area is tied to real Tube routes and journey times to campus.</p>
+                <p>Each guide links straight to room and rental searches for that area.</p>
               </div>
             </div>
+            {attributedAmberUrl && (
             <RevenueSurface
               title="Browse verified student rooms first"
               description="If you need a fast housing starting point, use the student-room inventory before narrowing down private flat searches."
@@ -97,8 +98,9 @@ export default function StudentAccommodationHubPage() {
               intentSegment="student-housing"
               href={attributedAmberUrl}
               ctaLabel="Browse rooms on Amber"
-              eyebrow="High-intent CTA"
+              eyebrow="Student rooms"
             />
+            )}
           </div>
         </section>
 
