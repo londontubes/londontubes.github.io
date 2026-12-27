@@ -145,6 +145,9 @@ export function UniversitySEOContent() {
             </p>
           </div>
 
+          {/* Only promote Amber when an affiliate link is configured; without
+              one the link would go nowhere. */}
+          {trackedAmberUrl && (
           <div className={styles.cta}>
             <h4>Find Verified Student Rooms Near Your Campus</h4>
             <p>
@@ -158,6 +161,7 @@ export function UniversitySEOContent() {
               </a>
             </p>
           </div>
+          )}
         </article>
       </div>
     </section>
